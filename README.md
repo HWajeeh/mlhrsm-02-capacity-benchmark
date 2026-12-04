@@ -2,7 +2,7 @@
 
 ```bash
 pip install -r requirements.txt
-cp ../mlhrsm-01-data-parity/data/all.csv.gz data/       # (already included)
+cp ../mlhrsm-01-data-parity/data/all.csv.gz data/ 
 for L in surface rootzone; do
   for b in 0 1 2 3 4; do python src/rf_batch.py $L $b; done   # 5×100 trees = RF-500 (nested subsets give the ablation)
   python src/other_models.py $L hgb; python src/other_models.py $L mlp
