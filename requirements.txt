@@ -3,6 +3,6 @@ pandas
 scikit-learn>=1.4
 matplotlib
 # optional, for the extra boosting rows:
-# lightgbm
-# xgboost
-# catboost
+lightgbm
+xgboost
+catboost
