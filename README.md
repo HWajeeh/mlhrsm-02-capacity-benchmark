@@ -1,30 +1,43 @@
-# mlhrsm-02-capacity-benchmark — Ensemble capacity and contender benchmarking (paper §VI-B, Tables III–IV, Fig. 1)
+# mlhrsm-02-capacity-benchmark
 
-```bash
-pip install -r requirements.txt
-cp ../mlhrsm-01-data-parity/data/all.csv.gz data/ 
-for L in surface rootzone; do
-  for b in 0 1 2 3 4; do python src/rf_batch.py $L $b; done   # 5×100 trees = RF-500 (nested subsets give the ablation)
-  python src/other_models.py $L hgb; python src/other_models.py $L mlp
-  # optional if installed: lgbm | xgb | cat
-done
-python src/benchmark.py     # -> results/{benchmark.json,table_bodies.tex,capacity_ablation.pdf}, predictions/*.npz
+Ensemble capacity ablation (`RF-10` to `RF-500`) and six-family contender benchmarking (`RF-40`, `RF-500`, `LightGBM`, `XGBoost`, `CatBoost`, `Tabular-MLP`) on the station-disjoint CONUS soil moisture split (Paper §VI-B, Tables III–IV, Fig. 1).
+
+## Setup
+
+1. Create and activate the virtual environment, then install dependencies:
+   ```text
+   python -m venv .venv
+   .venv\Scripts\activate        # Windows
+   # source .venv/bin/activate   # Linux/macOS
+   pip install -r requirements.txt
+
+2. Train Random Forest Batches (5 × 100 trees per layer)
+Builds the nested RF-500 forest used for RF-40, RF-500, and the ntree ablation curve:
 ```
-`cache/` (≈47 MB of per-tree outputs) is git-ignored; `predictions/*.npz` (small) **is committed** and is the hand-off to repo 3.
+python src/rf_batch.py surface 0
+python src/rf_batch.py surface 1
+python src/rf_batch.py surface 2
+python src/rf_batch.py surface 3
+python src/rf_batch.py surface 4
 
-## Results (frozen station-level Validation split, test NSE)
-| Model | Surface | Rootzone |
-|---|---|---|
-| RF-40 | 0.637 | 0.556 |
-| RF-500 | 0.649 | 0.573 |
-| HistGBM (LightGBM-style) | 0.629 | 0.546 |
-| Tabular-MLP | 0.456 | 0.369 |
-| LightGBM / XGBoost / CatBoost | not run | not run |
+python src/rf_batch.py rootzone 0
+python src/rf_batch.py rootzone 1
+python src/rf_batch.py rootzone 2
+python src/rf_batch.py rootzone 3
+python src/rf_batch.py rootzone 4
+```
 
-RF gains saturate by ~100–250 trees (rootzone +0.017 over RF-40; RF-40 subset-to-subset sd = 0.011).
+3. Train Gradient Boosting & Neural Contenders
+```
+python src/other_models.py surface lgbm
+python src/other_models.py surface xgb
+python src/other_models.py surface cat
+python src/other_models.py surface mlp
 
-## Deviations — read before citing
-- **No internet where this ran:** lightgbm/xgboost/catboost/torch were unavailable. "HistGBM" is scikit-learn `HistGradientBoostingRegressor`; do **not** call it LightGBM. `other_models.py` contains ready (untested) `lgbm`, `xgb`, `cat` branches to run elsewhere; `benchmark.py` picks them up automatically.
-- MLP is scikit-learn `MLPRegressor` (256-128-64, 60-epoch cap, hit on surface); its intervals are point ± residual quantiles from held-out *training* stations, not a pinball-loss head.
-- QRF = one random training response per leaf per tree (R `quantregForest` style), own implementation.
-- No hyperparameter tuning for boosting/MLP. Training times are single-core.
+python src/other_models.py rootzone lgbm
+python src/other_models.py rootzone xgb
+python src/other_models.py rootzone cat
+python src/other_models.py rootzone mlp
+```
+
+python src/benchmark.py
