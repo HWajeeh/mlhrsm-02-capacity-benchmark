@@ -43,13 +43,15 @@ with open(os.path.join(ROOT, "results", "table_bodies.tex"), "w") as fh:
             m = R[L]["models"].get(name)
             fh.write(f"{name} & " + (" & ".join([f3(m["NSE"]), f3(m["KGE"]), f3(m["ubRMSE"], 4), f3(m["time"], 1)]) if m else "-- & -- & -- & --") + " \\\\\n")
 # Figure 1
-# Figure 1
-fig, ax = plt.subplots(1, 2, figsize=(3.5, 1.85))
+fig, ax = plt.subplots(1, 2, figsize=(4.6, 2.05))
 for a, L, t in zip(ax, ["surface", "rootzone"], ["Surface (0–5 cm)", "Rootzone (0–100 cm)"]):
-    a.plot(ABL, [R[L]["ablation_nse"][str(k)] for k in ABL], "o-", c="#1f77b4", label="RF (mean)")
+    a.plot(ABL, [R[L]["ablation_nse"][str(k)] for k in ABL], "o-", markersize=4, c="#1f77b4", label="RF (mean)")
     for nm, c, ls in [(MODELS["lgbm"], "#d62728", "--"), (MODELS["xgb"], "#ff7f0e", "-."), (MODELS["cat"], "#9467bd", "--"), (MODELS["mlp"], "#2ca02c", ":")]:
         if nm in R[L]["models"]: a.axhline(R[L]["models"][nm]["NSE"], c=c, ls=ls, label=nm.split(" ")[0])
-    a.set_xscale("log"); a.set_xticks(ABL); a.set_xticklabels(ABL); a.set_xlabel("ntree", fontsize=8); a.set_title(t, fontsize=8); a.tick_params(labelsize=7); a.grid(alpha=.3)
-ax[0].set_ylabel("Test NSE", fontsize=8); ax[1].legend(fontsize=6); plt.tight_layout()
+    a.set_xscale("log"); a.set_xticks(ABL); a.set_xticklabels(ABL); a.set_xlabel("ntree", fontsize=8); a.set_title(t, fontsize=8.5); a.tick_params(labelsize=7); a.grid(alpha=.3)
+ax[0].set_ylabel("Test NSE", fontsize=8)
+handles, labels = ax[1].get_legend_handles_labels()
+fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.52, 1.15), ncol=3, fontsize=7, frameon=False)
+plt.tight_layout(pad=0.4)
 plt.savefig(os.path.join(ROOT, "results", "capacity_ablation.pdf"), bbox_inches="tight")
 plt.savefig(os.path.join(ROOT, "results", "capacity_ablation.png"), dpi=150, bbox_inches="tight")
