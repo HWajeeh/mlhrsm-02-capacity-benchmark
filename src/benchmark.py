@@ -5,8 +5,7 @@ from common import *
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 ROOT = os.path.join(HERE, ".."); CACHE = os.path.join(ROOT, "cache")
 ABL = [10, 40, 100, 250, 500]
-MODELS = {"rf40": "RF-40 (Baseline)", "rf500": "RF-500 (Uncapped)", "hgb": "HistGBM (LightGBM-style)", "mlp": "Tabular-MLP",
-          "lgbm": "LightGBM", "xgb": "XGBoost", "cat": "CatBoost"}
+MODELS = {"rf40": "RF-40 (Baseline)", "rf500": "RF-500 (Uncapped)", "lgbm": "LightGBM", "xgb": "XGBoost", "cat": "CatBoost", "mlp": "Tabular-MLP"}
 R = {}; os.makedirs(os.path.join(ROOT, "predictions"), exist_ok=True); os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
 for L in ["surface", "rootzone"]:
     X, y, ids, tr, d = load_layer(L); yt = y[~tr]; it = ids[~tr]
@@ -18,7 +17,7 @@ for L in ["surface", "rootzone"]:
     preds = {}
     for key, k in [("rf40", 40), ("rf500", 500)]:
         p, lo, hi = rf(k); preds[key] = dict(pt=p, lo=lo, hi=hi, time=ft * k / 500)
-    for key in ["hgb", "mlp", "lgbm", "xgb", "cat"]:
+    for key in ["mlp", "lgbm", "xgb", "cat"]:
         f = os.path.join(CACHE, f"{key}_{L}.npz")
         if os.path.exists(f):
             z = np.load(f); preds[key] = dict(pt=z["pt"], lo=z["lo"], hi=z["hi"], time=float(z["fit_time"]))
@@ -44,12 +43,13 @@ with open(os.path.join(ROOT, "results", "table_bodies.tex"), "w") as fh:
             m = R[L]["models"].get(name)
             fh.write(f"{name} & " + (" & ".join([f3(m["NSE"]), f3(m["KGE"]), f3(m["ubRMSE"], 4), f3(m["time"], 1)]) if m else "-- & -- & -- & --") + " \\\\\n")
 # Figure 1
-fig, ax = plt.subplots(1, 2, figsize=(7.2, 2.7))
+# Figure 1
+fig, ax = plt.subplots(1, 2, figsize=(3.5, 1.85))
 for a, L, t in zip(ax, ["surface", "rootzone"], ["Surface (0–5 cm)", "Rootzone (0–100 cm)"]):
     a.plot(ABL, [R[L]["ablation_nse"][str(k)] for k in ABL], "o-", c="#1f77b4", label="RF (mean)")
-    for nm, c, ls in [(MODELS["hgb"], "#d62728", "--"), (MODELS["mlp"], "#2ca02c", ":")]:
+    for nm, c, ls in [(MODELS["lgbm"], "#d62728", "--"), (MODELS["xgb"], "#ff7f0e", "-."), (MODELS["cat"], "#9467bd", "--"), (MODELS["mlp"], "#2ca02c", ":")]:
         if nm in R[L]["models"]: a.axhline(R[L]["models"][nm]["NSE"], c=c, ls=ls, label=nm.split(" ")[0])
-    a.set_xscale("log"); a.set_xticks(ABL); a.set_xticklabels(ABL); a.set_xlabel("ntree"); a.set_title(t, fontsize=9); a.grid(alpha=.3)
-ax[0].set_ylabel("Test NSE"); ax[1].legend(fontsize=7); plt.tight_layout()
-plt.savefig(os.path.join(ROOT, "results", "capacity_ablation.pdf")); plt.savefig(os.path.join(ROOT, "results", "capacity_ablation.png"), dpi=150)
-for L in R: print(L, {k: round(v["NSE"], 3) for k, v in R[L]["models"].items()}, R[L]["ablation_nse"])
+    a.set_xscale("log"); a.set_xticks(ABL); a.set_xticklabels(ABL); a.set_xlabel("ntree", fontsize=8); a.set_title(t, fontsize=8); a.tick_params(labelsize=7); a.grid(alpha=.3)
+ax[0].set_ylabel("Test NSE", fontsize=8); ax[1].legend(fontsize=6); plt.tight_layout()
+plt.savefig(os.path.join(ROOT, "results", "capacity_ablation.pdf"), bbox_inches="tight")
+plt.savefig(os.path.join(ROOT, "results", "capacity_ablation.png"), dpi=150, bbox_inches="tight")
