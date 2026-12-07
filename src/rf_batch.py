@@ -10,7 +10,7 @@ f = os.path.join(HERE, "..", "cache", f"rf_{layer}_{b}.npz")
 if os.path.exists(f): sys.exit()
 X, y, ids, tr, d = load_layer(layer)
 t = time.time()
-rf = RandomForestRegressor(n_estimators=NB, min_samples_leaf=10, max_features=1/3, n_jobs=1, random_state=SEED + b).fit(X[tr], y[tr])
+rf = RandomForestRegressor(n_estimators=NB, min_samples_leaf=10, max_features=1/3, n_jobs=6, random_state=SEED + b).fit(X[tr], y[tr])
 ft = time.time() - t
 vals = fit_leaf_values(rf, X[tr], y[tr], seed=b)
 Xt = X[~tr].values.astype(np.float32)
